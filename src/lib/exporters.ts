@@ -52,6 +52,10 @@ export function resultToPngBlob(result: PixelizeResult): Promise<Blob> {
   });
 }
 
+export function resultToSvgBlob(result: PixelizeResult): Blob {
+  return new Blob([resultToSvg(result)], { type: 'image/svg+xml' });
+}
+
 export function downloadTextFile(content: string, fileName: string, type: string): void {
   const blob = new Blob([content], { type });
   downloadBlob(blob, fileName);
