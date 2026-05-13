@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
-import { downloadBlob, downloadTextFile, renderResultToCanvas, resultToSvg } from './lib/exporters';
+import { downloadBlob, downloadTextFile, resultToPngBlob, resultToSvg } from './lib/exporters';
 import { loadImageFile, type LoadedImage } from './lib/image';
 import { pixelizeImageData, type PixelBlockSize } from './lib/pixelize';
 
@@ -85,15 +85,42 @@ function App() {
 
   const downloadPngNow = async () => {
     if (!source || !result) return;
-    const canvas = document.createElement('canvas');
-    renderResultToCanvas(result, canvas);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) {
+    try {
+      const blob = await resultToPngBlob(result);
+      downloadBlob(blob, buildFileName(source.name, blockSize, 'png'));
+    } catch (error) {
       setStatus('error');
-      setMessage('Unable to export PNG from the browser canvas.');
-      return;
+      setMessage(error instanceof Error ? error.message : 'PNG 导出失败。');
     }
-    downloadBlob(blob, buildFileName(source.name, blockSize, 'png'));
+  };
+
+  const copyResultToClipboard = async () => {
+    if (!result || !svg) return;
+
+    setStatus('loading');
+    setMessage('正在复制像素重绘结果...');
+
+    try {
+      if (navigator.clipboard?.write && 'ClipboardItem' in window) {
+        const blob = await resultToPngBlob(result);
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        setStatus('ready');
+        setMessage('PNG 图片已复制到剪切板。');
+        return;
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(svg);
+        setStatus('ready');
+        setMessage('当前浏览器不支持复制 PNG，已复制 SVG 代码。');
+        return;
+      }
+
+      throw new Error('当前浏览器不支持写入剪切板。');
+    } catch (error) {
+      setStatus('error');
+      setMessage(error instanceof Error ? error.message : '复制到剪切板失败。');
+    }
   };
 
   const hasResult = Boolean(source && result);
@@ -180,6 +207,9 @@ function App() {
               </button>
               <button type="button" onClick={downloadPngNow} disabled={!hasResult}>
                 导出 PNG
+              </button>
+              <button type="button" onClick={copyResultToClipboard} disabled={!hasResult}>
+                复制图片
               </button>
             </div>
           </aside>
