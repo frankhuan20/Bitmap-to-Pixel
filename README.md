@@ -11,7 +11,7 @@ Bitmap-to-Pixel is a browser-based tool for turning uploaded or pasted images in
 - Choose `1x1` or `2x2` block sizes.
 - Adjust the black/white threshold from `0` to `255`.
 - Export the result as SVG or PNG.
-- Copy the generated redraw to the clipboard.
+- Copy the generated redraw to the clipboard as PNG or SVG.
 - Preserve the original image dimensions in every output.
 
 ## Development

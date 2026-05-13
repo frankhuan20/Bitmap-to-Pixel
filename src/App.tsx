@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
-import { downloadBlob, downloadTextFile, resultToPngBlob, resultToSvg } from './lib/exporters';
+import {
+  downloadBlob,
+  downloadTextFile,
+  resultToPngBlob,
+  resultToSvg,
+  resultToSvgBlob,
+} from './lib/exporters';
 import { loadImageFile, type LoadedImage } from './lib/image';
 import { pixelizeImageData, type PixelBlockSize } from './lib/pixelize';
 
@@ -94,32 +100,56 @@ function App() {
     }
   };
 
-  const copyResultToClipboard = async () => {
+  const copyPngToClipboard = async () => {
+    if (!result) return;
+
+    setStatus('loading');
+    setMessage('正在复制 PNG 图片...');
+
+    try {
+      if (!navigator.clipboard?.write || !('ClipboardItem' in window)) {
+        throw new Error('当前浏览器不支持复制 PNG 图片。');
+      }
+
+      const blob = await resultToPngBlob(result);
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      setStatus('ready');
+      setMessage('PNG 图片已复制到剪切板。');
+    } catch (error) {
+      setStatus('error');
+      setMessage(error instanceof Error ? error.message : '复制 PNG 失败。');
+    }
+  };
+
+  const copySvgToClipboard = async () => {
     if (!result || !svg) return;
 
     setStatus('loading');
-    setMessage('正在复制像素重绘结果...');
+    setMessage('正在复制 SVG 图片...');
 
     try {
       if (navigator.clipboard?.write && 'ClipboardItem' in window) {
-        const blob = await resultToPngBlob(result);
+        const blob = resultToSvgBlob(result);
         await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
         setStatus('ready');
-        setMessage('PNG 图片已复制到剪切板。');
+        setMessage('SVG 图片已复制到剪切板。');
         return;
       }
 
-      if (navigator.clipboard?.writeText) {
+      throw new Error('当前浏览器不支持复制 SVG 图片。');
+    } catch (copyError) {
+      try {
+        if (!navigator.clipboard?.writeText) {
+          throw copyError;
+        }
+
         await navigator.clipboard.writeText(svg);
         setStatus('ready');
-        setMessage('当前浏览器不支持复制 PNG，已复制 SVG 代码。');
-        return;
+        setMessage('当前浏览器不支持复制 SVG 图片，已复制 SVG 代码。');
+      } catch (fallbackError) {
+        setStatus('error');
+        setMessage(fallbackError instanceof Error ? fallbackError.message : '复制到剪切板失败。');
       }
-
-      throw new Error('当前浏览器不支持写入剪切板。');
-    } catch (error) {
-      setStatus('error');
-      setMessage(error instanceof Error ? error.message : '复制到剪切板失败。');
     }
   };
 
@@ -208,8 +238,11 @@ function App() {
               <button type="button" onClick={downloadPngNow} disabled={!hasResult}>
                 导出 PNG
               </button>
-              <button type="button" onClick={copyResultToClipboard} disabled={!hasResult}>
-                复制图片
+              <button type="button" onClick={copyPngToClipboard} disabled={!hasResult}>
+                复制 PNG
+              </button>
+              <button type="button" onClick={copySvgToClipboard} disabled={!hasResult}>
+                复制 SVG
               </button>
             </div>
           </aside>
