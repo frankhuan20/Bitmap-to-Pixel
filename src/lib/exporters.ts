@@ -40,6 +40,18 @@ export function renderResultToCanvas(
   }
 }
 
+export function resultToPngBlob(result: PixelizeResult): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  renderResultToCanvas(result, canvas);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('当前浏览器无法生成 PNG 图片。'));
+    }, 'image/png');
+  });
+}
+
 export function downloadTextFile(content: string, fileName: string, type: string): void {
   const blob = new Blob([content], { type });
   downloadBlob(blob, fileName);
