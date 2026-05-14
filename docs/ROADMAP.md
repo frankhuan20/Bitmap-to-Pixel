@@ -10,6 +10,12 @@
 - Export PNG at the original image size.
 - Add focused unit tests and setup documentation.
 
+## v0.1.4 Outline Mode
+
+- Add standard pixel redraw and outline-only conversion modes.
+- Reuse `1x1` and `2x2` block size controls for outline output.
+- Preserve independent black blocks, white background, and original output dimensions.
+
 ## v0.2.0 Figma Import
 
 - Read a single Figma frame from a user-provided link.
@@ -23,4 +29,3 @@
 - Add batch conversion.
 - Add conversion presets for line art, icons, and dense pixel art.
 - Add result cleanup controls for isolated specks and continuity repair.
-

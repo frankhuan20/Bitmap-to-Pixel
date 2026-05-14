@@ -8,8 +8,9 @@ Bitmap-to-Pixel is a browser-based tool for turning uploaded or pasted images in
 - Paste images from the clipboard.
 - Keep the original image preview unchanged.
 - Generate a white-background redraw with independent black pixel blocks.
+- Convert the image in standard pixel redraw mode or outline-only mode.
 - Choose `1x1` or `2x2` block sizes.
-- Adjust the black/white threshold from `0` to `255`.
+- Adjust the foreground recognition threshold from `0` to `255`.
 - Export the result as SVG or PNG.
 - Copy the generated redraw to the clipboard as PNG or rich SVG.
 - Preserve the original image dimensions in every output.
@@ -30,4 +31,4 @@ npm run build
 
 ## Current Scope
 
-The first release does not import from Figma links. That integration is planned for a later version. Color images are converted to black and white by brightness.
+The first release does not import from Figma links. That integration is planned for a later version. Color images are converted to black and white by brightness, and outline mode keeps only the boundary cells between detected foreground and background.
