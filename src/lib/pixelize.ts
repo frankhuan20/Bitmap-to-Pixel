@@ -6,9 +6,12 @@ export type PixelBlock = {
   size: number;
 };
 
+export type PixelizeMode = 'solid' | 'outline';
+
 export type PixelizeOptions = {
   blockSize: PixelBlockSize;
   threshold: number;
+  mode?: PixelizeMode;
 };
 
 export type PixelizeResult = {
@@ -33,6 +36,7 @@ export function pixelizeImageData(
   options: PixelizeOptions,
 ): PixelizeResult {
   const blockSize = options.blockSize;
+  const mode = options.mode ?? 'solid';
   const threshold = clampThreshold(options.threshold);
   const blocks: PixelBlock[] = [];
   const warnings: string[] = [];
@@ -46,11 +50,21 @@ export function pixelizeImageData(
 
   const maxX = width - (width % blockSize);
   const maxY = height - (height % blockSize);
+  const columns = maxX / blockSize;
+  const rows = maxY / blockSize;
+  const foregroundCells = buildForegroundMask(data, width, columns, rows, blockSize, threshold);
 
-  for (let y = 0; y < maxY; y += blockSize) {
-    for (let x = 0; x < maxX; x += blockSize) {
-      const minLum = minCompositeLuminance(data, width, x, y, blockSize);
-      if (minLum < threshold) {
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const index = cellIndex(column, row, columns);
+      const shouldDraw =
+        mode === 'outline'
+          ? isOutlineCell(foregroundCells, column, row, columns, rows)
+          : foregroundCells[index];
+
+      if (shouldDraw) {
+        const x = column * blockSize;
+        const y = row * blockSize;
         blocks.push({ x, y, size: blockSize });
       }
     }
@@ -62,6 +76,62 @@ export function pixelizeImageData(
 export function clampThreshold(threshold: number): number {
   if (Number.isNaN(threshold)) return 250;
   return Math.max(0, Math.min(255, Math.round(threshold)));
+}
+
+function buildForegroundMask(
+  data: Uint8ClampedArray,
+  imageWidth: number,
+  columns: number,
+  rows: number,
+  blockSize: number,
+  threshold: number,
+): boolean[] {
+  const cells: boolean[] = [];
+
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const x = column * blockSize;
+      const y = row * blockSize;
+      const minLum = minCompositeLuminance(data, imageWidth, x, y, blockSize);
+      cells.push(minLum < threshold);
+    }
+  }
+
+  return cells;
+}
+
+function isOutlineCell(
+  foregroundCells: boolean[],
+  column: number,
+  row: number,
+  columns: number,
+  rows: number,
+): boolean {
+  if (!foregroundCells[cellIndex(column, row, columns)]) return false;
+
+  const neighbors = [
+    [column - 1, row],
+    [column + 1, row],
+    [column, row - 1],
+    [column, row + 1],
+  ];
+
+  return neighbors.some(([neighborColumn, neighborRow]) => {
+    if (
+      neighborColumn < 0 ||
+      neighborColumn >= columns ||
+      neighborRow < 0 ||
+      neighborRow >= rows
+    ) {
+      return true;
+    }
+
+    return !foregroundCells[cellIndex(neighborColumn, neighborRow, columns)];
+  });
+}
+
+function cellIndex(column: number, row: number, columns: number): number {
+  return row * columns + column;
 }
 
 function minCompositeLuminance(

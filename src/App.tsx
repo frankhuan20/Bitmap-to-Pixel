@@ -8,14 +8,19 @@ import {
   resultToSvg,
 } from './lib/exporters';
 import { loadImageFile, type LoadedImage } from './lib/image';
-import { pixelizeImageData, type PixelBlockSize } from './lib/pixelize';
+import { pixelizeImageData, type PixelBlockSize, type PixelizeMode } from './lib/pixelize';
 
 const DEFAULT_THRESHOLD = 250;
+const CONVERSION_MODES: Array<{ value: PixelizeMode; label: string }> = [
+  { value: 'solid', label: '像素重绘' },
+  { value: 'outline', label: '描边' },
+];
 
 type AppStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 function App() {
   const [source, setSource] = useState<LoadedImage | null>(null);
+  const [mode, setMode] = useState<PixelizeMode>('solid');
   const [blockSize, setBlockSize] = useState<PixelBlockSize>(2);
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const [status, setStatus] = useState<AppStatus>('idle');
@@ -24,8 +29,8 @@ function App() {
 
   const result = useMemo(() => {
     if (!source) return null;
-    return pixelizeImageData(source.imageData, { blockSize, threshold });
-  }, [blockSize, source, threshold]);
+    return pixelizeImageData(source.imageData, { blockSize, threshold, mode });
+  }, [blockSize, mode, source, threshold]);
 
   const svg = useMemo(() => (result ? resultToSvg(result) : ''), [result]);
   const previewUrl = useMemo(
@@ -43,7 +48,7 @@ function App() {
       previousUrlRef.current = loaded.url;
       setSource(loaded);
       setStatus('ready');
-      setMessage('图片已载入。调整网格和阈值后即可导出。');
+      setMessage('图片已载入。调整模式、网格和阈值后即可导出。');
     } catch (error) {
       setStatus('error');
       setMessage(error instanceof Error ? error.message : 'Unable to load the image.');
@@ -86,14 +91,14 @@ function App() {
 
   const downloadSvg = () => {
     if (!source || !svg) return;
-    downloadTextFile(svg, buildFileName(source.name, blockSize, 'svg'), 'image/svg+xml');
+    downloadTextFile(svg, buildFileName(source.name, blockSize, mode, 'svg'), 'image/svg+xml');
   };
 
   const downloadPngNow = async () => {
     if (!source || !result) return;
     try {
       const blob = await resultToPngBlob(result);
-      downloadBlob(blob, buildFileName(source.name, blockSize, 'png'));
+      downloadBlob(blob, buildFileName(source.name, blockSize, mode, 'png'));
     } catch (error) {
       setStatus('error');
       setMessage(error instanceof Error ? error.message : 'PNG 导出失败。');
@@ -163,6 +168,22 @@ function App() {
             </label>
 
             <div className="control-group">
+              <span className="control-label">转换模式</span>
+              <div className="segmented" role="group" aria-label="转换模式">
+                {CONVERSION_MODES.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    className={mode === item.value ? 'active' : ''}
+                    onClick={() => setMode(item.value)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="control-group">
               <span className="control-label">像素块尺寸</span>
               <div className="segmented" role="group" aria-label="像素块尺寸">
                 {[1, 2].map((size) => (
@@ -179,7 +200,7 @@ function App() {
             </div>
 
             <label className="control-group">
-              <span className="control-label">黑白阈值</span>
+              <span className="control-label">识别阈值</span>
               <input
                 type="range"
                 min="0"
@@ -236,9 +257,12 @@ function App() {
               )}
             </Preview>
 
-            <Preview title="像素重绘">
+            <Preview title={mode === 'outline' ? '描边结果' : '像素重绘'}>
               {previewUrl ? (
-                <img src={previewUrl} alt="生成的像素重绘结果" />
+                <img
+                  src={previewUrl}
+                  alt={mode === 'outline' ? '生成的描边结果' : '生成的像素重绘结果'}
+                />
               ) : (
                 <EmptyState label="上传后显示重绘结果" />
               )}
@@ -263,9 +287,15 @@ function EmptyState({ label }: { label: string }) {
   return <div className="empty-state">{label}</div>;
 }
 
-function buildFileName(sourceName: string, blockSize: PixelBlockSize, extension: string): string {
+function buildFileName(
+  sourceName: string,
+  blockSize: PixelBlockSize,
+  mode: PixelizeMode,
+  extension: string,
+): string {
   const baseName = sourceName.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-');
-  return `${baseName || 'bitmap'}-${blockSize}x${blockSize}-pixel-redraw.${extension}`;
+  const modeName = mode === 'outline' ? 'outline' : 'pixel-redraw';
+  return `${baseName || 'bitmap'}-${blockSize}x${blockSize}-${modeName}.${extension}`;
 }
 
 export default App;
