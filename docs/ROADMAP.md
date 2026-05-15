@@ -16,6 +16,12 @@
 - Reuse `1x1` and `2x2` block size controls for outline output.
 - Preserve independent black blocks, white background, and original output dimensions.
 
+## v0.1.5 BMP Export
+
+- Add BMP file export for generated pixel results.
+- Group export and clipboard actions into clear operation sections.
+- Preserve SVG, PNG, and clipboard behavior.
+
 ## v0.2.0 Figma Import
 
 - Read a single Figma frame from a user-provided link.

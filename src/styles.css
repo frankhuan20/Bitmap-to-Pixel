@@ -149,7 +149,7 @@ h1 {
 }
 
 .segmented button,
-.export-actions button {
+.action-grid button {
   min-height: 42px;
   border-radius: 6px;
   background: #ededeb;
@@ -205,13 +205,29 @@ output {
   line-height: 1.45;
 }
 
-.export-actions {
+.action-panel {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #ecece7;
+  padding-top: 14px;
+}
+
+.action-section {
+  display: grid;
+  gap: 8px;
+}
+
+.action-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
-.export-actions button {
+.action-grid-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.action-grid button {
   background: #1f4f45;
   color: #ffffff;
 }
@@ -291,7 +307,8 @@ output {
     min-height: 280px;
   }
 
-  .export-actions {
+  .action-grid,
+  .action-grid-three {
     grid-template-columns: 1fr;
   }
 }
