@@ -11,8 +11,9 @@ Bitmap-to-Pixel is a browser-based tool for turning uploaded or pasted images in
 - Convert the image in standard pixel redraw mode or outline-only mode.
 - Choose `1x1` or `2x2` block sizes.
 - Adjust the foreground recognition threshold from `0` to `255`.
-- Export the result as SVG or PNG.
+- Export the result as SVG, PNG, or BMP.
 - Copy the generated redraw to the clipboard as PNG or rich SVG.
+- Group file export and clipboard copy actions separately for faster format selection.
 - Preserve the original image dimensions in every output.
 
 ## Development

@@ -4,6 +4,7 @@ import { copyPngBlobToClipboard, copySvgToClipboard } from './lib/clipboard';
 import {
   downloadBlob,
   downloadTextFile,
+  resultToBmpBlob,
   resultToPngBlob,
   resultToSvg,
 } from './lib/exporters';
@@ -105,6 +106,17 @@ function App() {
     }
   };
 
+  const downloadBmpNow = () => {
+    if (!source || !result) return;
+    try {
+      const blob = resultToBmpBlob(result);
+      downloadBlob(blob, buildFileName(source.name, blockSize, mode, 'bmp'));
+    } catch (error) {
+      setStatus('error');
+      setMessage(error instanceof Error ? error.message : 'BMP 导出失败。');
+    }
+  };
+
   const copyPngToClipboard = async () => {
     if (!result) return;
 
@@ -129,9 +141,9 @@ function App() {
     setMessage('正在复制 SVG 图片...');
 
     try {
-      const mode = await copySvgToClipboard(svg);
+      const copyMode = await copySvgToClipboard(svg);
       setStatus('ready');
-      setMessage(mode === 'rich' ? 'SVG 图片已复制到剪切板。' : '已复制 SVG 代码。');
+      setMessage(copyMode === 'rich' ? 'SVG 图片已复制到剪切板。' : '已复制 SVG 代码。');
     } catch (error) {
       setStatus('error');
       setMessage(error instanceof Error ? error.message : '复制 SVG 失败。');
@@ -232,19 +244,33 @@ function App() {
               </div>
             ) : null}
 
-            <div className="export-actions">
-              <button type="button" onClick={downloadSvg} disabled={!hasResult}>
-                导出 SVG
-              </button>
-              <button type="button" onClick={downloadPngNow} disabled={!hasResult}>
-                导出 PNG
-              </button>
-              <button type="button" onClick={copyPngToClipboard} disabled={!hasResult}>
-                复制 PNG
-              </button>
-              <button type="button" onClick={copySvgNow} disabled={!hasResult}>
-                复制 SVG
-              </button>
+            <div className="action-panel" aria-label="输出操作">
+              <div className="action-section">
+                <span className="control-label">导出文件</span>
+                <div className="action-grid action-grid-three">
+                  <button type="button" onClick={downloadSvg} disabled={!hasResult}>
+                    SVG
+                  </button>
+                  <button type="button" onClick={downloadPngNow} disabled={!hasResult}>
+                    PNG
+                  </button>
+                  <button type="button" onClick={downloadBmpNow} disabled={!hasResult}>
+                    BMP
+                  </button>
+                </div>
+              </div>
+
+              <div className="action-section">
+                <span className="control-label">复制到剪切板</span>
+                <div className="action-grid">
+                  <button type="button" onClick={copyPngToClipboard} disabled={!hasResult}>
+                    PNG
+                  </button>
+                  <button type="button" onClick={copySvgNow} disabled={!hasResult}>
+                    SVG
+                  </button>
+                </div>
+              </div>
             </div>
           </aside>
 
